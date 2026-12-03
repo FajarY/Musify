@@ -1,0 +1,19 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+*.aab
+*.log
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.cxx/
+*.hprof
+
+# Release signing: never commit
+keystore.properties
+*.jks
+*.keystore
