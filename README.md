@@ -128,6 +128,10 @@ YouTube changes its internals from time to time, and that breaks every downloade
 2. Update the version in `app/build.gradle.kts` (`com.github.TeamNewPipe:NewPipeExtractor:vX.Y.Z`).
 3. Rebuild and reinstall. Your library and downloads are kept.
 
+## How it was made
+
+Musify was built with AI assistance: the code, README and screenshots were written with [Claude Code](https://claude.com/claude-code), using Anthropic's **Claude Opus 5.5** model at **High** reasoning effort. The project owner directed the work and chose the features, and the builds were tested on real phones.
+
 ## License
 
 Musify is free software, licensed under the [GNU General Public License v3.0](LICENSE). You may use, study, change and share it, as long as anything you distribute based on it is also GPL-3.0 with its source code available.
