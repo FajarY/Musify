@@ -83,24 +83,25 @@ Requirements: JDK 17+ and the Android SDK (set `sdk.dir` in `local.properties`, 
 
 Release builds are shrunk with R8 (about 4 MB).
 
-### Release signing
+### Signing
 
-Release builds are signed with the key described in `keystore.properties` in the project root. Without that file they fall back to the debug key, so anyone can still build. To use your own key:
+Debug and release builds are both signed with the key described in `keystore.properties` in the project root, so they install over each other and keep the library. Without that file, builds use the standard debug key, so anyone can still build. To set up a key:
 
 ```bash
-keytool -genkeypair -keystore musify-release.jks -storetype PKCS12   -alias musify -keyalg RSA -keysize 4096 -validity 36500
+keytool -genkeypair -keystore keystore/musify-release.jks -storetype PKCS12 \
+  -alias musify -keyalg RSA -keysize 4096 -validity 36500
 ```
 
 Then create `keystore.properties`:
 
 ```properties
-storeFile=/absolute/path/to/musify-release.jks
+storeFile=keystore/musify-release.jks
 storePassword=...
 keyAlias=musify
 keyPassword=...
 ```
 
-`keystore.properties` and keystore files are git-ignored; never commit them. Keep a backup of the keystore and its password: Android only installs updates signed with the same key, so losing it means users have to uninstall (and lose their downloads) to move to a new build.
+`storeFile` is relative to the project root (an absolute path works too). `keystore.properties`, the `keystore/` folder and keystore files are git-ignored; never commit them. Keep a backup of the keystore and its password: Android only installs updates signed with the same key, so losing it means users have to uninstall (and lose their downloads) to move to a new build.
 
 ## How it works
 

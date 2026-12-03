@@ -12,6 +12,7 @@ import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
@@ -64,7 +65,7 @@ class UnavailableException(message: String, cause: Throwable? = null) : Exceptio
 
 /** YouTube asked for a captcha / is rate limiting us: stop and try again later. */
 class RateLimitedException(cause: Throwable? = null) :
-    Exception("YouTube is rate limiting requests. Try again in a while.", cause)
+    Exception("YouTube is limiting downloads from this network. Try again in a while.", cause)
 
 class YouTubeSource {
     private val service = ServiceList.YouTube
@@ -90,6 +91,9 @@ class YouTubeSource {
             )
         } catch (e: ReCaptchaException) {
             throw RateLimitedException(e)
+        } catch (e: SignInConfirmNotBotException) {
+            // "Sign in to confirm you're not a bot": YouTube is blocking this network for now.
+            throw RateLimitedException(e)
         } catch (e: ContentNotAvailableException) {
             throw UnavailableException("This playlist is private or no longer exists", e)
         }
@@ -100,6 +104,9 @@ class YouTubeSource {
             val info = try {
                 StreamInfo.getInfo(service, PlaylistLink.watchUrl(videoId))
             } catch (e: ReCaptchaException) {
+                throw RateLimitedException(e)
+            } catch (e: SignInConfirmNotBotException) {
+                // "Sign in to confirm you're not a bot": YouTube is blocking this network for now.
                 throw RateLimitedException(e)
             } catch (e: ContentNotAvailableException) {
                 throw UnavailableException(e.message?.takeIf { it.length < 120 } ?: "Video unavailable", e)
@@ -146,6 +153,9 @@ class YouTubeSource {
                 StreamInfo.getInfo(service, PlaylistLink.watchUrl(videoId))
             } catch (e: ReCaptchaException) {
                 throw RateLimitedException(e)
+            } catch (e: SignInConfirmNotBotException) {
+                // "Sign in to confirm you're not a bot": YouTube is blocking this network for now.
+                throw RateLimitedException(e)
             } catch (e: ContentNotAvailableException) {
                 throw UnavailableException(e.message?.takeIf { it.length < 120 } ?: "Video unavailable", e)
             }
@@ -183,6 +193,9 @@ class YouTubeSource {
                 service.getSearchExtractor(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
                     .also { it.fetchPage() }
             } catch (e: ReCaptchaException) {
+                throw RateLimitedException(e)
+            } catch (e: SignInConfirmNotBotException) {
+                // "Sign in to confirm you're not a bot": YouTube is blocking this network for now.
                 throw RateLimitedException(e)
             }
             val items = search.initialPage.items.filterIsInstance<StreamInfoItem>()

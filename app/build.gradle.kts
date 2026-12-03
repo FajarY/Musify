@@ -6,13 +6,14 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Release signing comes from keystore.properties in the project root (git-ignored; see README).
-// Without it, release builds fall back to the debug key so anyone can still build the app.
+// Signing comes from keystore.properties in the project root (git-ignored; see README). Both debug
+// and release builds use that key, so they install over each other. Without the file, builds use
+// the standard debug key so anyone can still build the app.
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val hasReleaseKey = keystoreProperties.getProperty("storeFile")?.let { file(it).exists() } == true
+val hasReleaseKey = keystoreProperties.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
 
 android {
     namespace = "com.cryothink.musify"
@@ -29,7 +30,7 @@ android {
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -38,6 +39,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

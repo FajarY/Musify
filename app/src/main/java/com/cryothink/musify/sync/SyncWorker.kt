@@ -201,9 +201,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                         container.youtube.resolveAudio(id, quality)
                     } catch (e: UnavailableException) {
                         // Blocked/unavailable on YouTube: try the same song on YouTube Music.
-                        val alt = runCatching {
+                        val alt = try {
                             container.youtube.findOnYouTubeMusic(track.title, track.artist, track.durationSec, id)
-                        }.getOrNull() ?: throw e
+                        } catch (limit: RateLimitedException) {
+                            throw limit
+                        } catch (_: Exception) {
+                            null
+                        } ?: throw e
                         Log.i(TAG, "$id unavailable on YouTube; using YouTube Music upload $alt")
                         container.youtube.resolveAudio(alt, quality)
                     }

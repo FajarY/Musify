@@ -15,5 +15,6 @@ captures/
 
 # Release signing: never commit
 keystore.properties
+keystore/
 *.jks
 *.keystore
