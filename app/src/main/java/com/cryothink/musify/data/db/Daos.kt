@@ -63,6 +63,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE videoId IN (:ids)")
     suspend fun getByIds(ids: List<String>): List<TrackEntity>
 
+    @Query("UPDATE tracks SET title = :title, artist = :artist WHERE videoId = :videoId")
+    suspend fun updateNames(videoId: String, title: String, artist: String)
+
     @Query("SELECT * FROM tracks WHERE videoId = :id")
     suspend fun get(id: String): TrackEntity?
 

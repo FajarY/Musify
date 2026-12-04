@@ -10,7 +10,6 @@ import com.cryothink.musify.data.db.TrackEntity
 import com.cryothink.musify.data.db.TrackStatus
 import com.cryothink.musify.data.youtube.PlaylistLink
 import com.cryothink.musify.playback.PlaybackEvents
-import com.cryothink.musify.data.youtube.TitleParser
 import com.cryothink.musify.data.youtube.YouTubeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -95,20 +94,30 @@ class LibraryRepository(
         val now = System.currentTimeMillis()
         var added = 0
         var removed = 0
+        val renamed = mutableListOf<String>()
 
         val stillExists = db.withTransaction {
             val existing = playlists.get(id) ?: return@withTransaction false
             val before = refs.videoIds(id).toSet()
             val remoteIds = remote.tracks.map { it.videoId }
 
-            val known = remoteIds.chunked(500).flatMap { tracks.getByIds(it) }.map { it.videoId }.toSet()
+            val existingTracks = remoteIds.chunked(500).flatMap { tracks.getByIds(it) }.associateBy { it.videoId }
+            val known = existingTracks.keys
+            // Songs already in the library take YouTube Music's title and artist too (this also
+            // fixes names from older versions, which guessed them from the video title).
+            for (t in remote.tracks) {
+                val current = existingTracks[t.videoId] ?: continue
+                if (t.fromMusic && (current.title != t.title || current.artist != t.artist)) {
+                    tracks.updateNames(t.videoId, t.title, t.artist)
+                    renamed += t.videoId
+                }
+            }
             val newTracks = remote.tracks.filter { it.videoId !in known }.mapIndexed { i, t ->
-                val parsed = TitleParser.parse(t.title, t.uploader)
                 TrackEntity(
                     videoId = t.videoId,
-                    title = parsed.title,
-                    artist = parsed.artist,
-                    originalTitle = t.title,
+                    title = t.title,
+                    artist = t.artist,
+                    originalTitle = t.videoTitle,
                     uploader = t.uploader,
                     durationSec = t.durationSec,
                     thumbnailUrl = t.thumbnailUrl,
@@ -138,6 +147,8 @@ class LibraryRepository(
             true
         }
         if (!stillExists) return null
+        // Songs in the play queue pick up their new names right away.
+        renamed.forEach(PlaybackEvents::trackChanged)
         deleteOrphans()
         return RefreshResult(remote.title, added, removed)
     }

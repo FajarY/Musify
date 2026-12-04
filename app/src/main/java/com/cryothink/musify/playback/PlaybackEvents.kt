@@ -6,12 +6,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * Tells the playback service that a song's files changed (e.g. its video was downloaded or
- * deleted), so queue entries for it are rebuilt without stopping playback.
+ * Tells the playback service that a song changed (its video was downloaded or deleted, or its
+ * title or artist was updated), so queue entries for it are rebuilt without stopping playback.
  */
 object PlaybackEvents {
     private val _trackChanged = MutableSharedFlow<String>(
-        extraBufferCapacity = 64,
+        // A sync can rename a whole playlist at once.
+        extraBufferCapacity = 1024,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     val trackChanged: SharedFlow<String> = _trackChanged.asSharedFlow()

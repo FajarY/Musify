@@ -111,4 +111,6 @@ dependencies {
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
 
     testImplementation("junit:junit:4.13.2")
+    // Android provides org.json on devices; unit tests on the JVM need the real library.
+    testImplementation("org.json:json:20250517")
 }

@@ -5,6 +5,7 @@ import com.cryothink.musify.data.LibraryRepository
 import com.cryothink.musify.data.SettingsStore
 import com.cryothink.musify.data.db.MusifyDatabase
 import com.cryothink.musify.data.youtube.NewPipeHttp
+import com.cryothink.musify.data.youtube.YouTubeMusicMetadata
 import com.cryothink.musify.data.youtube.YouTubeSource
 import com.cryothink.musify.playback.PlayerConnection
 import com.cryothink.musify.sync.ArtworkSaver
@@ -26,7 +27,7 @@ class AppContainer(context: Context) {
 
     val settings = SettingsStore(context)
     val database = MusifyDatabase.create(context)
-    val youtube = YouTubeSource()
+    val youtube = YouTubeSource(YouTubeMusicMetadata(http))
     val newPipeHttp = NewPipeHttp(http)
 
     private val musicDir = File(context.filesDir, "music")

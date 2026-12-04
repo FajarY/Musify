@@ -26,10 +26,17 @@ import kotlin.coroutines.coroutineContext
 
 data class RemoteTrack(
     val videoId: String,
+    /** The song's title, as YouTube Music lists it (the video title when it isn't listed there). */
     val title: String,
+    /** The song's artists, as YouTube Music lists them (the channel when it isn't listed there). */
+    val artist: String,
+    /** The video's own title on YouTube. */
+    val videoTitle: String,
     val uploader: String?,
     val durationSec: Long,
     val thumbnailUrl: String?,
+    /** True when [title] and [artist] came from YouTube Music. */
+    val fromMusic: Boolean,
 )
 
 data class RemotePlaylist(
@@ -67,7 +74,7 @@ class UnavailableException(message: String, cause: Throwable? = null) : Exceptio
 class RateLimitedException(cause: Throwable? = null) :
     Exception("YouTube is limiting downloads from this network. Try again in a while.", cause)
 
-class YouTubeSource {
+class YouTubeSource(private val music: YouTubeMusicMetadata) {
     private val service = ServiceList.YouTube
 
     suspend fun fetchPlaylist(id: String): RemotePlaylist = withContext(Dispatchers.IO) {
@@ -82,12 +89,22 @@ class YouTubeSource {
                 items += more.items
                 page = more.nextPage
             }
+            // Titles and artists as YouTube Music shows them. If that fails, the playlist still
+            // syncs with the plain video titles (and existing songs keep their names).
+            val songs = try {
+                music.playlist(id)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("YouTubeSource", "YouTube Music details for $id unavailable", e)
+                emptyMap()
+            }
             RemotePlaylist(
                 id = id,
                 title = info.name,
                 uploader = info.uploaderName?.takeIf { it.isNotBlank() },
                 thumbnailUrl = bestImage(info.thumbnails),
-                tracks = items.mapNotNull { it.toRemoteTrack() }.distinctBy { it.videoId },
+                tracks = items.mapNotNull { it.toRemoteTrack(songs) }.distinctBy { it.videoId },
             )
         } catch (e: ReCaptchaException) {
             throw RateLimitedException(e)
@@ -223,18 +240,23 @@ class YouTubeSource {
     private fun AudioStream.isOpus(): Boolean =
         format == MediaFormat.WEBMA_OPUS || format == MediaFormat.WEBMA || codec?.contains("opus") == true
 
-    private fun Any.toRemoteTrack(): RemoteTrack? {
+    private fun Any.toRemoteTrack(songs: Map<String, YouTubeMusicMetadata.Song>): RemoteTrack? {
         val item = this as? StreamInfoItem ?: return null
         val id = runCatching { service.streamLHFactory.getId(item.url) }.getOrNull() ?: return null
         if (item.name.equals("[Private video]", true) || item.name.equals("[Deleted video]", true)) {
             return null
         }
+        val song = songs[id]
+        val uploader = item.uploaderName?.takeIf { it.isNotBlank() }
         return RemoteTrack(
             videoId = id,
-            title = item.name,
-            uploader = item.uploaderName,
+            title = song?.title ?: item.name,
+            artist = song?.artist ?: uploader?.removeSuffix(" - Topic") ?: "Unknown artist",
+            videoTitle = item.name,
+            uploader = uploader,
             durationSec = item.duration.coerceAtLeast(0),
             thumbnailUrl = bestImage(item.thumbnails),
+            fromMusic = song != null,
         )
     }
 
